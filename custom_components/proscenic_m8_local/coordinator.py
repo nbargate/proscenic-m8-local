@@ -231,7 +231,10 @@ class ProscenicLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if info_type in NOISY_INFO_TYPES:
             return
         if not (info_type == 20001 and "elec" not in data):
-            _LOGGER.debug("DPS %s infoType %s: %s", key, info_type, sorted(data))
+            if info_type in (20001, 21009, 21015):
+                _LOGGER.debug("DPS %s infoType %s: %s", key, info_type, data)
+            else:
+                _LOGGER.debug("DPS %s infoType %s: %s", key, info_type, sorted(data))
         if "elec" in data:
             self._cache[KEY_BATTERY] = data["elec"]
         if "cleanArea" in data:
