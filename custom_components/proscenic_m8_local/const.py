@@ -30,6 +30,16 @@ KEY_TOTAL_CLEANS: Final = "total_cleans"
 KEY_TOTAL_AREA: Final = "total_area"  # m²
 KEY_TOTAL_TIME: Final = "total_time"  # hours
 
+KEY_TOTAL_MOP_AREA: Final = "total_mop_area"  # m²
+
+# Consumable usage counters (seconds)
+KEY_BATTERY_USAGE: Final = "battery_usage"
+KEY_MAIN_BRUSH_USAGE: Final = "main_brush_usage"
+KEY_SIDE_BRUSH_USAGE: Final = "side_brush_usage"
+KEY_FILTER_USAGE: Final = "filter_usage"
+KEY_SENSOR_USAGE: Final = "sensor_usage"
+
+
 # Proscenic cloud (Tuya white-label app), used only to read the local key and the room/area list
 TUYA_REGIONS: Final = {
     "eu": "Europe",

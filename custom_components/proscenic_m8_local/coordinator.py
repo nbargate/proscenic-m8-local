@@ -51,6 +51,12 @@ from .const import (
     KEY_TOTAL_AREA,
     KEY_TOTAL_CLEANS,
     KEY_TOTAL_TIME,
+    KEY_TOTAL_MOP_AREA,
+    KEY_BATTERY_USAGE,
+    KEY_MAIN_BRUSH_USAGE,
+    KEY_SIDE_BRUSH_USAGE,
+    KEY_FILTER_USAGE,
+    KEY_SENSOR_USAGE,
     MODE_DOCK,
     MODE_SMART,
 )
@@ -68,6 +74,22 @@ HOST_RESOLVE_COOLDOWN = timedelta(minutes=5)
 NOISY_INFO_TYPES = {21011}  # map path, several a second while cleaning (only with the app open)
 ROOM_LIST_INFO_TYPE = 21004  # sent when the app's map screen opens, usually inside a 30000 echo
 ROOMS_STORE_VERSION = 1
+STATS_STORE_VERSION = 1
+STATS_SAVE_DELAY = 30
+
+PERSISTENT_STATS_KEYS = (
+    KEY_TOTAL_CLEANS,
+    KEY_TOTAL_AREA,
+    KEY_TOTAL_TIME,
+    KEY_TOTAL_MOP_AREA,
+    KEY_BATTERY_USAGE,
+    KEY_MAIN_BRUSH_USAGE,
+    KEY_SIDE_BRUSH_USAGE,
+    KEY_FILTER_USAGE,
+    KEY_SENSOR_USAGE,
+    KEY_CLEAN_AREA,
+    KEY_CLEAN_TIME,
+)
 # infoType 20001 is mostly live position ({"pos", "phi"}) but also carries the status report
 # ({"elec", "cleanArea", "cleanTime", "mode"}), so it's read, just not logged when it's position only.
 
@@ -101,6 +123,12 @@ class ProscenicLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except ValueError:
                 _LOGGER.warning("Invalid stored MAC ignored: %s", raw_mac)
         self._cache: dict[str, Any] = {}
+        self._saved_stats: dict[str, Any] = {}
+        self._stats_store: Store[dict[str, Any]] = Store(
+            hass,
+            STATS_STORE_VERSION,
+            f"{DOMAIN}.{self.device_id}.stats",
+        )
         self._last_seen: float | None = None  # monotonic time of the last reply
         self._commands: queue.Queue[tuple[int, Any, asyncio.Future]] = queue.Queue()
         self._stop = threading.Event()
@@ -115,6 +143,41 @@ class ProscenicLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     # ------------------------------------------------------------------ lifecycle
+
+    async def async_load_stats(self) -> None:
+        """Restore statistics before starting the connection."""
+        stored = await self._stats_store.async_load() or {}
+
+        self._saved_stats = {
+            key: value
+            for key, value in stored.items()
+            if key in PERSISTENT_STATS_KEYS
+            and type(value) in (int, float)
+            and value >= 0
+        }
+
+        self._cache.update(self._saved_stats)
+
+    @callback
+    def _async_save_stats(self, data: dict[str, Any]) -> None:
+        """Schedule a save when persistent statistics change."""
+        stats = {
+            key: data[key]
+            for key in PERSISTENT_STATS_KEYS
+            if key in data
+            and type(data[key]) in (int, float)
+            and data[key] >= 0
+        }
+
+        if stats == self._saved_stats:
+            return
+
+        self._saved_stats = stats
+
+        self._stats_store.async_delay_save(
+            lambda: dict(self._saved_stats),
+            STATS_SAVE_DELAY,
+        )
 
     def start(self) -> None:
         """Start the background connection."""
@@ -211,6 +274,7 @@ class ProscenicLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._cache != before:
             data = dict(self._cache)
             self.hass.loop.call_soon_threadsafe(self.async_set_updated_data, data)
+            self.hass.loop.call_soon_threadsafe(self._async_save_stats, data)
 
     def _handle_json(self, key: str, value: str) -> None:
         try:
@@ -230,18 +294,43 @@ class ProscenicLocalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._to_loop(data)
         if info_type in NOISY_INFO_TYPES:
             return
-        if not (info_type == 20001 and "elec" not in data):
-            if info_type in (20001, 21009, 21015):
-                _LOGGER.debug("DPS %s infoType %s: %s", key, info_type, data)
-            else:
-                _LOGGER.debug("DPS %s infoType %s: %s", key, info_type, sorted(data))
+        # Exclude position-only updates to reduce log volume.
+        position_only = (
+            info_type == 20001
+            and set(data).issubset({"pos", "phi", "timeStamp", "PathType"})
+        )
+
+        if not position_only:
+            _LOGGER.debug(
+                "DPS %s infoType %s: %s",
+                key,
+                info_type,
+                data,
+            )
         if "elec" in data:
             self._cache[KEY_BATTERY] = data["elec"]
         if "cleanArea" in data:
             self._cache[KEY_CLEAN_AREA] = data["cleanArea"]
         if "cleanTime" in data:
             self._cache[KEY_CLEAN_TIME] = round(data["cleanTime"] / 60)  # seconds -> minutes
+        if info_type == 21015:  # consumable usage in seconds
+            usage_fields = {
+                "battery": KEY_BATTERY_USAGE,
+                "mainBrush": KEY_MAIN_BRUSH_USAGE,
+                "sideBrush": KEY_SIDE_BRUSH_USAGE,
+                "filter": KEY_FILTER_USAGE,
+                "sensors": KEY_SENSOR_USAGE,
+            }
+
+            for field, cache_key in usage_fields.items():
+                value = data.get(field)
+                if type(value) in (int, float) and value >= 0:
+                    self._cache[cache_key] = value
+
         if info_type == 21009:  # lifetime totals
+            value = data.get("mopArea")
+            if type(value) in (int, float) and value >= 0:
+                self._cache[KEY_TOTAL_MOP_AREA] = value
             if "counts" in data:
                 self._cache[KEY_TOTAL_CLEANS] = data["counts"]
             if "sweepArea" in data:

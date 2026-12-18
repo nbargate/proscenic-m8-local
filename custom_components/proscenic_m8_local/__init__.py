@@ -16,6 +16,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ProscenicConfigEntry) ->
     """Set up the vacuum from a config entry."""
     coordinator = ProscenicLocalCoordinator(hass, entry)
     await coordinator.async_load_rooms()
+    await coordinator.async_load_stats()
     coordinator.start()
     entry.async_on_unload(coordinator.stop)
     await coordinator.async_config_entry_first_refresh()

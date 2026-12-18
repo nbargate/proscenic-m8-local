@@ -100,4 +100,79 @@ Sent on DP 102, wrapped in a 30000 command:
 
 - **Map image:** the floor plan never appears on the local connection. The path (21011) only does while the app has the map open.
 - **Area shapes:** they're only in the cloud copy of the room list.
-- **Suction level and mop settings:** not identified.
+- **Suction and mop controls:** configuration values have been observed locally,
+  but the commands needed to change them have not been confirmed.
+
+## Additional M8 Pro discoveries
+
+The following observations were collected from a Proscenic M8 Pro using the local
+Tuya 3.3 connection in December 2026.
+
+These are reverse-engineered observations, not official manufacturer documentation.
+
+### Extended status and configuration (20001)
+
+Message 20001 can include the following fields:
+
+| Field | Observed value | Possible meaning |
+|---|---|---|
+| `workNoisy` | `strong` | Suction power |
+| `water` | `1` | Mop water level |
+| `autoBoost` | `true` | Automatic suction boost |
+| `deepClean` | `false` | Deep cleaning |
+| `dustCenterFreq` | `1` | Automatic dustbin emptying frequency |
+| `led` | `1` | LED indicators |
+| `mute` | `1` | Voice mute setting |
+| `vol` | `6` | Voice volume |
+| `lowbatpauseclean` | `0` | Resume cleaning after charging |
+| `ldAvoidColli` | `-1` | Collision avoidance |
+| `backupMapSwitch` | `false` | Map backup |
+| `workstationType` | `102` | Dock configuration |
+
+These interpretations are provisional. The exact meaning of each field and the
+commands needed to change settings require further testing.
+
+### Consumable usage (21015)
+
+Message 21015 contains:
+
+| Field | Meaning |
+|---|---|
+| `battery` | Battery usage |
+| `mainBrush` | Main brush usage |
+| `sideBrush` | Side brush usage |
+| `filter` | Filter usage |
+| `sensors` | Sensor usage |
+
+All five counters have been observed as non-negative numeric values.
+
+Their values are interpreted as seconds of usage. Home Assistant converts them
+to hours for display.
+
+The counters represent usage, not remaining life. Reset commands and replacement
+intervals have not been verified.
+
+### Additional messages
+
+| infoType | Observation |
+|---|---|
+| `21017` | Observed around a pause command |
+| `21022` | Observed during diagnostic tests |
+| `21024` | Observed around a dustbin emptying operation |
+| `21027` | Voice package information |
+| `30000` | Wrapper containing nested commands |
+
+The exact purpose and command structure of some message types remain unknown.
+
+In particular, observing message 21024 during emptying does not establish
+that sending message 21024 will start an emptying cycle.
+
+### Persistent statistics
+
+The Home Assistant integration stores the decoded lifetime totals, consumable
+usage counters and last cleaning area and duration.
+
+Stored statistics are loaded before the local connection starts. Updates are
+saved with a delay to reduce disk writes.
+
+Live state and battery percentage are not retained across restarts.

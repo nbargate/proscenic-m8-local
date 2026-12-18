@@ -7,7 +7,8 @@ Control a **Proscenic M8 Pro** robot vacuum from Home Assistant over your local 
 
 - **Controls:** start, pause and send it to the dock.
 - **Room cleaning:** clean single rooms or areas you've drawn in the Proscenic app.
-- **Readings:** battery, the last clean's time and area, and lifetime totals.
+- **Readings:** battery, the last clean's time and area, lifetime totals and consumable usage.
+- **Persistent statistics:** retain cleaning statistics and consumable usage across Home Assistant restarts.
 
 Commands and status updates go straight to the vacuum on your network, with no cloud involved. You only need the
 Proscenic cloud login twice: once during setup to get the vacuum's local key, and to refresh the list of areas
@@ -27,11 +28,36 @@ You keep using the Proscenic app for maps, naming rooms and drawing areas.
 | Battery | % |
 | Clean time, Clean area | The current or last clean |
 | Total cleans, Total area cleaned, Total cleaning time | Lifetime totals, as shown in the app |
+| Total area mopped | Lifetime mopping area |
+| Battery usage | Total battery usage in hours |
+| Main brush usage | Main brush usage in hours |
+| Side brush usage | Side brush usage in hours |
+| Filter usage | Filter usage in hours |
+| Sensor usage | Sensor usage in hours |
 
 There's also an action, `proscenic_m8_local.clean_rooms`, for cleaning particular rooms or areas.
 
-It doesn't offer suction level, mop settings, consumables or the map image. The M8 Pro doesn't send these over
-the local connection, or they haven't been worked out yet. See [PROTOCOL.md](PROTOCOL.md).
+### Persistent statistics
+
+The integration saves lifetime statistics, consumable usage counters and the last cleaning
+area and duration in Home Assistant's local storage.
+
+Statistics are restored after a restart. New installations must first receive the relevant
+data from the vacuum before the integration can save it.
+
+Battery percentage and live vacuum status are not restored because they must reflect the
+vacuum's current state.
+
+### Current limitations
+
+The integration can read consumable usage counters, but cannot reset them or calculate
+remaining consumable life.
+
+Diagnostic messages contain the vacuum's suction setting and several other configuration
+values. Changing these settings from Home Assistant is not yet supported.
+
+Mop water control, automatic dustbin emptying and the map image are not yet supported.
+See [PROTOCOL.md](PROTOCOL.md).
 
 ## Installation
 

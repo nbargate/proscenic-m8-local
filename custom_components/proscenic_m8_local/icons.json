@@ -15,6 +15,24 @@
       },
       "total_time": {
         "default": "mdi:timer-sand-complete"
+      },
+      "total_mop_area": {
+        "default": "mdi:water"
+      },
+      "battery_usage": {
+        "default": "mdi:battery-clock"
+      },
+      "main_brush_usage": {
+        "default": "mdi:brush"
+      },
+      "side_brush_usage": {
+        "default": "mdi:brush"
+      },
+      "filter_usage": {
+        "default": "mdi:air-filter"
+      },
+      "sensor_usage": {
+        "default": "mdi:radar"
       }
     }
   },

@@ -111,6 +111,24 @@
       },
       "total_time": {
         "name": "Total cleaning time"
+      },
+      "total_mop_area": {
+        "name": "Total area mopped"
+      },
+      "battery_usage": {
+        "name": "Battery usage"
+      },
+      "main_brush_usage": {
+        "name": "Main brush usage"
+      },
+      "side_brush_usage": {
+        "name": "Side brush usage"
+      },
+      "filter_usage": {
+        "name": "Filter usage"
+      },
+      "sensor_usage": {
+        "name": "Sensor usage"
       }
     }
   },

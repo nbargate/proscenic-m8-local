@@ -23,6 +23,12 @@ from .const import (
     KEY_TOTAL_AREA,
     KEY_TOTAL_CLEANS,
     KEY_TOTAL_TIME,
+    KEY_TOTAL_MOP_AREA,
+    KEY_BATTERY_USAGE,
+    KEY_MAIN_BRUSH_USAGE,
+    KEY_SIDE_BRUSH_USAGE,
+    KEY_FILTER_USAGE,
+    KEY_SENSOR_USAGE,
 )
 from .coordinator import ProscenicConfigEntry, ProscenicLocalCoordinator
 from .entity import ProscenicLocalEntity
@@ -81,6 +87,60 @@ SENSORS: tuple[ProscenicSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
         state_class=SensorStateClass.TOTAL_INCREASING,
+    ),
+
+    ProscenicSensorEntityDescription(
+        key="total_mop_area",
+        translation_key="total_mop_area",
+        dps=KEY_TOTAL_MOP_AREA,
+        device_class=SensorDeviceClass.AREA,
+        native_unit_of_measurement=UnitOfArea.SQUARE_METERS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+    ),
+    ProscenicSensorEntityDescription(
+        key="battery_usage",
+        translation_key="battery_usage",
+        dps=KEY_BATTERY_USAGE,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda value: round(value / 3600, 3),
+    ),
+    ProscenicSensorEntityDescription(
+        key="main_brush_usage",
+        translation_key="main_brush_usage",
+        dps=KEY_MAIN_BRUSH_USAGE,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda value: round(value / 3600, 3),
+    ),
+    ProscenicSensorEntityDescription(
+        key="side_brush_usage",
+        translation_key="side_brush_usage",
+        dps=KEY_SIDE_BRUSH_USAGE,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda value: round(value / 3600, 3),
+    ),
+    ProscenicSensorEntityDescription(
+        key="filter_usage",
+        translation_key="filter_usage",
+        dps=KEY_FILTER_USAGE,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda value: round(value / 3600, 3),
+    ),
+    ProscenicSensorEntityDescription(
+        key="sensor_usage",
+        translation_key="sensor_usage",
+        dps=KEY_SENSOR_USAGE,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda value: round(value / 3600, 3),
     ),
 )
 
